@@ -1,0 +1,13 @@
+{
+  "name": "com.rebelkaijus.contentupdates",
+  "version": "0.1.0",
+  "displayName": "RebelKaijus Content Updates",
+  "description": "Reusable content update state comparison system for RebelKaijus projects.",
+  "unity": "6000.0",
+  "dependencies": {
+    "com.rebelkaijus.core": "0.1.0"
+  },
+  "author": {
+    "name": "RebelKaijus"
+  }
+}

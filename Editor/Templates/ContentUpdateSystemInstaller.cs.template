@@ -1,0 +1,17 @@
+using RebelKaijus.ContentUpdates;
+using RebelKaijus.ContentUpdates.Installers;
+
+public class ContentUpdateSystemInstaller : ContentUpdateSystemInstallerBase
+{
+    protected override IContentVersionComparer CreateVersionComparer()
+    {
+        // Default comparer treats any different version as an update.
+        // Replace with ExampleSemVerContentVersionComparer if your project uses semantic versions.
+        return base.CreateVersionComparer();
+    }
+
+    protected override void ConfigureContentUpdates(IContentUpdateSystem system)
+    {
+        // Project-specific setup can go here.
+    }
+}

@@ -1,0 +1,6 @@
+public static class ContentUpdateIds
+{
+    public const string WeeklyContent = "weekly_content";
+    public const string ImagePack = "image_pack";
+    public const string CardPack = "card_pack";
+}

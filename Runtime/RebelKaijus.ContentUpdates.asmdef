@@ -1,0 +1,16 @@
+{
+  "name": "RebelKaijus.ContentUpdates",
+  "rootNamespace": "RebelKaijus.ContentUpdates",
+  "references": [
+    "RebelKaijus.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

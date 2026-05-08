@@ -1,0 +1,59 @@
+using RebelKaijus.ContentUpdates;
+
+public class ExampleSemVerContentVersionComparer : IContentVersionComparer
+{
+    private readonly DefaultContentVersionComparer fallbackComparer = new DefaultContentVersionComparer();
+
+    public bool IsRemoteNewer(string localVersion, string remoteVersion)
+    {
+        if (!TryParse(localVersion, out SemVer local) ||
+            !TryParse(remoteVersion, out SemVer remote))
+        {
+            return fallbackComparer.IsRemoteNewer(localVersion, remoteVersion);
+        }
+
+        if (remote.Major != local.Major)
+            return remote.Major > local.Major;
+
+        if (remote.Minor != local.Minor)
+            return remote.Minor > local.Minor;
+
+        return remote.Patch > local.Patch;
+    }
+
+    private static bool TryParse(string version, out SemVer semVer)
+    {
+        semVer = default;
+
+        if (string.IsNullOrWhiteSpace(version))
+            return false;
+
+        string[] parts = version.Split('.');
+        if (parts.Length != 3)
+            return false;
+
+        if (!int.TryParse(parts[0], out int major) ||
+            !int.TryParse(parts[1], out int minor) ||
+            !int.TryParse(parts[2], out int patch))
+        {
+            return false;
+        }
+
+        semVer = new SemVer(major, minor, patch);
+        return true;
+    }
+
+    private readonly struct SemVer
+    {
+        public readonly int Major;
+        public readonly int Minor;
+        public readonly int Patch;
+
+        public SemVer(int major, int minor, int patch)
+        {
+            Major = major;
+            Minor = minor;
+            Patch = patch;
+        }
+    }
+}
