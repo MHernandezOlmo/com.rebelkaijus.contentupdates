@@ -8,11 +8,13 @@ namespace RebelKaijus.ContentUpdates.Editor
     {
         private const string PackageTemplateRoot = "Packages/com.rebelkaijus.contentupdates/Editor/Templates";
         private const string LocalTemplateRoot = "LocalPackages/com.rebelkaijus.contentupdates/Editor/Templates";
+        private const string PersistentDataPathStateProviderPath = "Assets/Scripts/ContentUpdates/PersistentDataPathContentStateProvider.cs";
 
         private string targetRoot = "Assets/Scripts/Systems/ContentUpdates";
         private bool createInstaller = true;
         private bool createContentIds = true;
         private bool createExampleSemVerComparer = true;
+        private bool createPersistentDataPathStateProvider = true;
 
         [MenuItem("Tools/RebelKaijus/Content Updates/Create Content Updates Setup")]
         public static void Open()
@@ -31,6 +33,7 @@ namespace RebelKaijus.ContentUpdates.Editor
             createInstaller = EditorGUILayout.Toggle("Create Installer", createInstaller);
             createContentIds = EditorGUILayout.Toggle("Create ContentUpdateIds", createContentIds);
             createExampleSemVerComparer = EditorGUILayout.Toggle("Create SemVer Comparer", createExampleSemVerComparer);
+            createPersistentDataPathStateProvider = EditorGUILayout.Toggle("Create PersistentDataPath State Provider", createPersistentDataPathStateProvider);
 
             GUILayout.Space(12);
 
@@ -44,13 +47,16 @@ namespace RebelKaijus.ContentUpdates.Editor
             bool createdAnyFile = false;
 
             if (createInstaller)
-                createdAnyFile |= CopyTemplate("ContentUpdateSystemInstaller.cs.template", "ContentUpdateSystemInstaller.cs");
+                createdAnyFile |= CopyInstallerTemplate();
 
             if (createContentIds)
                 createdAnyFile |= CopyTemplate("ContentUpdateIds.cs.template", "ContentUpdateIds.cs");
 
             if (createExampleSemVerComparer)
                 createdAnyFile |= CopyTemplate("ExampleSemVerContentVersionComparer.cs.template", "ExampleSemVerContentVersionComparer.cs");
+
+            if (createPersistentDataPathStateProvider)
+                createdAnyFile |= CopyTemplateToPath("PersistentDataPathContentStateProvider.cs.template", PersistentDataPathStateProviderPath);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -74,6 +80,57 @@ namespace RebelKaijus.ContentUpdates.Editor
 
             File.WriteAllText(outputPath, templateContent);
             return true;
+        }
+
+        private bool CopyInstallerTemplate()
+        {
+            string outputPath = $"{targetRoot}/ContentUpdateSystemInstaller.cs";
+
+            if (File.Exists(outputPath))
+            {
+                Debug.LogWarning($"{outputPath} already exists. Skipping.");
+                return false;
+            }
+
+            if (!TryReadTemplate("ContentUpdateSystemInstaller.cs.template", out string templateContent))
+                return false;
+
+            templateContent = templateContent.Replace(
+                "{{STATE_PROVIDER_OVERRIDE}}",
+                createPersistentDataPathStateProvider ? GetPersistentDataPathStateProviderOverride() : string.Empty);
+
+            File.WriteAllText(outputPath, templateContent);
+            return true;
+        }
+
+        private bool CopyTemplateToPath(string templateName, string outputPath)
+        {
+            string directory = Path.GetDirectoryName(outputPath);
+
+            if (!string.IsNullOrWhiteSpace(directory))
+                Directory.CreateDirectory(directory);
+
+            if (File.Exists(outputPath))
+            {
+                Debug.LogWarning($"{outputPath} already exists. Skipping.");
+                return false;
+            }
+
+            if (!TryReadTemplate(templateName, out string templateContent))
+                return false;
+
+            File.WriteAllText(outputPath, templateContent);
+            return true;
+        }
+
+        private static string GetPersistentDataPathStateProviderOverride()
+        {
+            return @"    protected override IContentStateProvider CreateStateProvider()
+    {
+        return new PersistentDataPathContentStateProvider();
+    }
+
+";
         }
 
         private static bool TryReadTemplate(string templateName, out string templateContent)

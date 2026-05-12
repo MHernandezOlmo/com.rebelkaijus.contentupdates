@@ -25,6 +25,8 @@ namespace RebelKaijus.ContentUpdates
         void MarkInstalled(string contentId, string version, string hash);
         void MarkRemoved(string contentId);
 
+        void ReloadState();
+        void SaveState();
         ContentUpdateState ExportState();
         void ImportState(ContentUpdateState state);
     }

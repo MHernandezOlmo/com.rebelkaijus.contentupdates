@@ -8,18 +8,23 @@ namespace RebelKaijus.ContentUpdates
         private ContentManifest _manifest;
         private ContentUpdateState _state;
         private readonly IContentVersionComparer _versionComparer;
+        private readonly IContentStateProvider _stateProvider;
 
         public bool HasManifest => _manifest != null;
         public ContentManifest CurrentManifest => _manifest?.Clone();
 
-        public ContentUpdateSystem(IContentVersionComparer versionComparer = null)
+        public ContentUpdateSystem(
+            IContentVersionComparer versionComparer = null,
+            IContentStateProvider stateProvider = null)
         {
             _versionComparer = versionComparer ?? new DefaultContentVersionComparer();
+            _stateProvider = stateProvider ?? new InMemoryContentStateProvider();
             _state = new ContentUpdateState();
         }
 
         public void Initialize()
         {
+            ReloadState();
         }
 
         public void Tick(float deltaTime)
@@ -147,6 +152,16 @@ namespace RebelKaijus.ContentUpdates
 
             _state = NormalizeState(_state);
             _state.InstalledEntries.RemoveAll(entry => entry.Id == contentId);
+        }
+
+        public void ReloadState()
+        {
+            _state = NormalizeState(_stateProvider.LoadState());
+        }
+
+        public void SaveState()
+        {
+            _stateProvider.SaveState(ExportState());
         }
 
         public ContentUpdateState ExportState()

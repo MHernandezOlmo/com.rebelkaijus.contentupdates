@@ -10,6 +10,7 @@ public class ContentUpdateSystemInstaller : ContentUpdateSystemInstallerBase
         return base.CreateVersionComparer();
     }
 
+{{STATE_PROVIDER_OVERRIDE}}
     protected override void ConfigureContentUpdates(IContentUpdateSystem system)
     {
         // Project-specific setup can go here.

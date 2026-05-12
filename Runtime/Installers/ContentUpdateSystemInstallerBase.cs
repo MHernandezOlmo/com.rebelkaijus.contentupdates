@@ -9,7 +9,10 @@ namespace RebelKaijus.ContentUpdates.Installers
 
         public void DefineReferences(IReferencesRepository referencesLocator)
         {
-            _system = new ContentUpdateSystem(CreateVersionComparer());
+            _system = new ContentUpdateSystem(
+                CreateVersionComparer(),
+                CreateStateProvider());
+
             ConfigureContentUpdates(_system);
             referencesLocator.AddReference<IContentUpdateSystem>(_system);
         }
@@ -42,6 +45,11 @@ namespace RebelKaijus.ContentUpdates.Installers
         protected virtual IContentVersionComparer CreateVersionComparer()
         {
             return new DefaultContentVersionComparer();
+        }
+
+        protected virtual IContentStateProvider CreateStateProvider()
+        {
+            return new InMemoryContentStateProvider();
         }
 
         protected virtual void ConfigureContentUpdates(IContentUpdateSystem system)

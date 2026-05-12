@@ -1,0 +1,57 @@
+using System;
+using System.IO;
+using RebelKaijus.ContentUpdates;
+using UnityEngine;
+
+public class PersistentDataPathContentStateProvider : IContentStateProvider
+{
+    private const string FolderName = "ContentUpdates";
+    private const string FileName = "content_update_state.json";
+
+    public ContentUpdateState LoadState()
+    {
+        string path = GetFilePath();
+
+        if (!File.Exists(path))
+            return new ContentUpdateState();
+
+        try
+        {
+            string json = File.ReadAllText(path);
+
+            if (string.IsNullOrWhiteSpace(json))
+                return new ContentUpdateState();
+
+            ContentUpdateState state = JsonUtility.FromJson<ContentUpdateState>(json);
+            return state ?? new ContentUpdateState();
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"[ContentUpdates] Failed to load content update state: {exception.Message}");
+            return new ContentUpdateState();
+        }
+    }
+
+    public void SaveState(ContentUpdateState state)
+    {
+        string path = GetFilePath();
+        string directory = Path.GetDirectoryName(path);
+
+        if (!Directory.Exists(directory))
+            Directory.CreateDirectory(directory);
+
+        ContentUpdateState safeState = state ?? new ContentUpdateState();
+        string json = JsonUtility.ToJson(safeState, true);
+
+        File.WriteAllText(path, json);
+    }
+
+    private static string GetFilePath()
+    {
+        return Path.Combine(
+            Application.persistentDataPath,
+            FolderName,
+            FileName
+        );
+    }
+}
