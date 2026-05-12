@@ -11,6 +11,7 @@ public class ContentUpdateSystemInstaller : ContentUpdateSystemInstallerBase
     }
 
 {{STATE_PROVIDER_OVERRIDE}}
+{{MANIFEST_PROVIDER_OVERRIDE}}
     protected override void ConfigureContentUpdates(IContentUpdateSystem system)
     {
         // Project-specific setup can go here.

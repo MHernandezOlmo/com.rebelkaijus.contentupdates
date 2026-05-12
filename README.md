@@ -10,7 +10,7 @@ This package is developed locally under `LocalPackages` because this Unity proje
 
 - Package name: `com.rebelkaijus.contentupdates`
 - Display name: `RebelKaijus Content Updates`
-- Current version: `0.2.0`
+- Current version: `0.3.0`
 - Unity version: `6000.0`
 
 ## Conceptual Model
@@ -35,6 +35,7 @@ Runtime/
       IContentUpdateSystem.cs
       IContentVersionComparer.cs
       IContentStateProvider.cs
+      IContentManifestProvider.cs
    Data/
       ContentManifest.cs
       ContentManifestEntry.cs
@@ -44,6 +45,8 @@ Runtime/
       ContentUpdateStatus.cs
    State/
       InMemoryContentStateProvider.cs
+   Manifest/
+      InMemoryContentManifestProvider.cs
    Versioning/
       DefaultContentVersionComparer.cs
    Systems/
@@ -77,6 +80,25 @@ Projects can provide implementations such as:
 
 `MarkInstalled()` and `MarkRemoved()` update the internal state only. Call `SaveState()` when the project decides the state should be persisted.
 
+## Manifest Loading
+
+`IContentManifestProvider` controls how the current remote content description is loaded:
+
+```csharp
+public interface IContentManifestProvider
+{
+    IEnumerator LoadManifest(
+        Action<ContentManifest> onLoaded,
+        Action<string> onFailed);
+}
+```
+
+By default, `ContentUpdateSystem` uses `InMemoryContentManifestProvider`. It stores an optional manifest clone and is useful for tests, editor setup, and manual workflows.
+
+`ReloadManifest()` asks the injected provider to load a manifest. When loading succeeds, the system calls `SetManifest(manifest)` internally and then invokes `onCompleted`. When loading fails, it invokes `onFailed` with the provider error.
+
+`SetManifest(ContentManifest manifest)` and `ClearManifest()` are still available. Use them when another project service owns manifest loading and simply wants to pass the result into the content update system.
+
 ## Version Comparison
 
 `IContentVersionComparer` controls whether a remote version is newer than a local version. The default comparer treats any different version string as an update.
@@ -97,6 +119,11 @@ public class MyContentUpdateSystemInstaller : ContentUpdateSystemInstallerBase
     {
         return new PersistentDataPathContentStateProvider();
     }
+
+    protected override IContentManifestProvider CreateManifestProvider()
+    {
+        return new RemoteJsonContentManifestProvider("https://your-domain.com/content-updates/manifest.json");
+    }
 }
 ```
 
@@ -105,10 +132,11 @@ public class MyContentUpdateSystemInstaller : ContentUpdateSystemInstallerBase
 ```csharp
 IContentUpdateSystem contentUpdates = new ContentUpdateSystem(
     new ExampleSemVerContentVersionComparer(),
-    new InMemoryContentStateProvider());
+    new InMemoryContentStateProvider(),
+    new InMemoryContentManifestProvider(remoteManifest));
 
 contentUpdates.Initialize();
-contentUpdates.SetManifest(remoteManifest);
+yield return contentUpdates.ReloadManifest();
 
 IReadOnlyList<ContentUpdateResult> pendingUpdates = contentUpdates.GetPendingUpdates();
 
@@ -141,6 +169,7 @@ Assets/Scripts/Systems/ContentUpdates/
 
 Assets/Scripts/ContentUpdates/
    PersistentDataPathContentStateProvider.cs
+   RemoteJsonContentManifestProvider.cs
 ```
 
 Generated scripts are project-side editable code. They are not part of the runtime package.
@@ -157,6 +186,14 @@ Application.persistentDataPath/ContentUpdates/content_update_state.json
 
 That generated class belongs to the importing project, not the package runtime. Projects can modify it to add encryption, custom paths, backups, cloud sync, migrations, telemetry, or different error handling.
 
+`RemoteJsonContentManifestProvider` is also generated into the Unity project. It uses `UnityWebRequest.Get` and `Newtonsoft.Json` to load a JSON `ContentManifest` from a URL such as:
+
+```text
+https://your-domain.com/content-updates/manifest.json
+```
+
+That generated class also belongs to the importing project, not the package runtime. Projects can replace the placeholder URL, add authentication, retries, caching, validation, custom headers, CDN routing, or a different serializer.
+
 ## Migration Notes
 
 The previous constructor remains source-compatible:
@@ -165,22 +202,23 @@ The previous constructor remains source-compatible:
 new ContentUpdateSystem(versionComparer);
 ```
 
-It now uses `InMemoryContentStateProvider` automatically. To persist through the system, pass an `IContentStateProvider`:
+It now uses `InMemoryContentStateProvider` and `InMemoryContentManifestProvider` automatically. To persist through the system or let the system load manifests, pass providers:
 
 ```csharp
-new ContentUpdateSystem(versionComparer, stateProvider);
+new ContentUpdateSystem(versionComparer, stateProvider, manifestProvider);
 ```
 
-Projects that previously called `ImportState(savedState)` and `ExportState()` can continue to do so. New code can use `ReloadState()` and `SaveState()` when state should flow through the injected provider.
+Projects that previously called `ImportState(savedState)`, `ExportState()`, and `SetManifest(remoteManifest)` can continue to do so. New code can use `ReloadState()`, `SaveState()`, and `ReloadManifest()` when state and manifest loading should flow through injected providers.
 
 ## Architecture Rules
 
-- Content Updates owns update comparison and installed content state only.
+- Content Updates owns update comparison, current manifest, and installed content state only.
 - Runtime code must remain reusable and project-independent.
 - Project-specific manifest providers, downloaders, installers, persistence services, and UI controllers belong in project scripts.
 - Other systems should depend on `IContentUpdateSystem`, not concrete `ContentUpdateSystem`.
 - Use `IContentVersionComparer` for project-specific version logic.
 - Use `IContentStateProvider` for project-specific state loading and saving.
+- Use `IContentManifestProvider` for project-specific manifest loading.
 - Use templates for project-specific implementations.
 - Do not add project-specific code to Runtime.
 - Avoid scene references and `MonoBehaviour` in runtime system logic.

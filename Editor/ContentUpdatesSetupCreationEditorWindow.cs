@@ -9,12 +9,14 @@ namespace RebelKaijus.ContentUpdates.Editor
         private const string PackageTemplateRoot = "Packages/com.rebelkaijus.contentupdates/Editor/Templates";
         private const string LocalTemplateRoot = "LocalPackages/com.rebelkaijus.contentupdates/Editor/Templates";
         private const string PersistentDataPathStateProviderPath = "Assets/Scripts/ContentUpdates/PersistentDataPathContentStateProvider.cs";
+        private const string RemoteJsonManifestProviderPath = "Assets/Scripts/ContentUpdates/RemoteJsonContentManifestProvider.cs";
 
         private string targetRoot = "Assets/Scripts/Systems/ContentUpdates";
         private bool createInstaller = true;
         private bool createContentIds = true;
         private bool createExampleSemVerComparer = true;
         private bool createPersistentDataPathStateProvider = true;
+        private bool createRemoteJsonManifestProvider = true;
 
         [MenuItem("Tools/RebelKaijus/Content Updates/Create Content Updates Setup")]
         public static void Open()
@@ -34,6 +36,7 @@ namespace RebelKaijus.ContentUpdates.Editor
             createContentIds = EditorGUILayout.Toggle("Create ContentUpdateIds", createContentIds);
             createExampleSemVerComparer = EditorGUILayout.Toggle("Create SemVer Comparer", createExampleSemVerComparer);
             createPersistentDataPathStateProvider = EditorGUILayout.Toggle("Create PersistentDataPath State Provider", createPersistentDataPathStateProvider);
+            createRemoteJsonManifestProvider = EditorGUILayout.Toggle("Create Remote JSON Manifest Provider", createRemoteJsonManifestProvider);
 
             GUILayout.Space(12);
 
@@ -57,6 +60,9 @@ namespace RebelKaijus.ContentUpdates.Editor
 
             if (createPersistentDataPathStateProvider)
                 createdAnyFile |= CopyTemplateToPath("PersistentDataPathContentStateProvider.cs.template", PersistentDataPathStateProviderPath);
+
+            if (createRemoteJsonManifestProvider)
+                createdAnyFile |= CopyTemplateToPath("RemoteJsonContentManifestProvider.cs.template", RemoteJsonManifestProviderPath);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -99,6 +105,10 @@ namespace RebelKaijus.ContentUpdates.Editor
                 "{{STATE_PROVIDER_OVERRIDE}}",
                 createPersistentDataPathStateProvider ? GetPersistentDataPathStateProviderOverride() : string.Empty);
 
+            templateContent = templateContent.Replace(
+                "{{MANIFEST_PROVIDER_OVERRIDE}}",
+                createRemoteJsonManifestProvider ? GetRemoteJsonManifestProviderOverride() : string.Empty);
+
             File.WriteAllText(outputPath, templateContent);
             return true;
         }
@@ -128,6 +138,16 @@ namespace RebelKaijus.ContentUpdates.Editor
             return @"    protected override IContentStateProvider CreateStateProvider()
     {
         return new PersistentDataPathContentStateProvider();
+    }
+
+";
+        }
+
+        private static string GetRemoteJsonManifestProviderOverride()
+        {
+            return @"    protected override IContentManifestProvider CreateManifestProvider()
+    {
+        return new RemoteJsonContentManifestProvider(""https://your-domain.com/content-updates/manifest.json"");
     }
 
 ";

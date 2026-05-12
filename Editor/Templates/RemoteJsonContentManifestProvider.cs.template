@@ -1,0 +1,58 @@
+using System;
+using System.Collections;
+using Newtonsoft.Json;
+using RebelKaijus.ContentUpdates;
+using UnityEngine.Networking;
+
+public class RemoteJsonContentManifestProvider : IContentManifestProvider
+{
+    private readonly string manifestUrl;
+
+    public RemoteJsonContentManifestProvider(string manifestUrl)
+    {
+        this.manifestUrl = manifestUrl;
+    }
+
+    public IEnumerator LoadManifest(
+        Action<ContentManifest> onLoaded,
+        Action<string> onFailed)
+    {
+        if (string.IsNullOrWhiteSpace(manifestUrl))
+        {
+            onFailed?.Invoke("Content manifest URL is empty.");
+            yield break;
+        }
+
+        using UnityWebRequest request = UnityWebRequest.Get(manifestUrl);
+        yield return request.SendWebRequest();
+
+        if (request.result != UnityWebRequest.Result.Success)
+        {
+            onFailed?.Invoke(request.error);
+            yield break;
+        }
+
+        ContentManifest manifest = null;
+        string error = null;
+
+        try
+        {
+            manifest = JsonConvert.DeserializeObject<ContentManifest>(request.downloadHandler.text);
+
+            if (manifest == null)
+                error = "Content manifest response was empty or invalid.";
+        }
+        catch (Exception exception)
+        {
+            error = exception.Message;
+        }
+
+        if (!string.IsNullOrWhiteSpace(error))
+        {
+            onFailed?.Invoke(error);
+            yield break;
+        }
+
+        onLoaded?.Invoke(manifest);
+    }
+}

@@ -1,3 +1,5 @@
+using System;
+using System.Collections;
 using System.Collections.Generic;
 
 namespace RebelKaijus.ContentUpdates
@@ -11,6 +13,7 @@ namespace RebelKaijus.ContentUpdates
         bool HasManifest { get; }
         ContentManifest CurrentManifest { get; }
 
+        IEnumerator ReloadManifest(Action onCompleted = null, Action<string> onFailed = null);
         void SetManifest(ContentManifest manifest);
         void ClearManifest();
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 
 namespace RebelKaijus.ContentUpdates
@@ -9,16 +10,19 @@ namespace RebelKaijus.ContentUpdates
         private ContentUpdateState _state;
         private readonly IContentVersionComparer _versionComparer;
         private readonly IContentStateProvider _stateProvider;
+        private readonly IContentManifestProvider _manifestProvider;
 
         public bool HasManifest => _manifest != null;
         public ContentManifest CurrentManifest => _manifest?.Clone();
 
         public ContentUpdateSystem(
             IContentVersionComparer versionComparer = null,
-            IContentStateProvider stateProvider = null)
+            IContentStateProvider stateProvider = null,
+            IContentManifestProvider manifestProvider = null)
         {
             _versionComparer = versionComparer ?? new DefaultContentVersionComparer();
             _stateProvider = stateProvider ?? new InMemoryContentStateProvider();
+            _manifestProvider = manifestProvider ?? new InMemoryContentManifestProvider();
             _state = new ContentUpdateState();
         }
 
@@ -33,6 +37,47 @@ namespace RebelKaijus.ContentUpdates
 
         public void Dispose()
         {
+        }
+
+        public IEnumerator ReloadManifest(Action onCompleted = null, Action<string> onFailed = null)
+        {
+            bool loaded = false;
+            bool failed = false;
+            string failureMessage = null;
+
+            IEnumerator loadManifest = _manifestProvider.LoadManifest(
+                manifest =>
+                {
+                    SetManifest(manifest);
+                    loaded = true;
+                },
+                error =>
+                {
+                    failed = true;
+                    failureMessage = string.IsNullOrWhiteSpace(error)
+                        ? "Failed to load content manifest."
+                        : error;
+                });
+
+            if (loadManifest == null)
+            {
+                failed = true;
+            }
+            else
+            {
+                while (loadManifest.MoveNext())
+                    yield return loadManifest.Current;
+            }
+
+            if (loaded)
+            {
+                onCompleted?.Invoke();
+                yield break;
+            }
+
+            onFailed?.Invoke(failed && !string.IsNullOrWhiteSpace(failureMessage)
+                ? failureMessage
+                : "Failed to load content manifest.");
         }
 
         public void SetManifest(ContentManifest manifest)

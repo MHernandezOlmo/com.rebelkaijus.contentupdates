@@ -11,7 +11,8 @@ namespace RebelKaijus.ContentUpdates.Installers
         {
             _system = new ContentUpdateSystem(
                 CreateVersionComparer(),
-                CreateStateProvider());
+                CreateStateProvider(),
+                CreateManifestProvider());
 
             ConfigureContentUpdates(_system);
             referencesLocator.AddReference<IContentUpdateSystem>(_system);
@@ -50,6 +51,11 @@ namespace RebelKaijus.ContentUpdates.Installers
         protected virtual IContentStateProvider CreateStateProvider()
         {
             return new InMemoryContentStateProvider();
+        }
+
+        protected virtual IContentManifestProvider CreateManifestProvider()
+        {
+            return new InMemoryContentManifestProvider();
         }
 
         protected virtual void ConfigureContentUpdates(IContentUpdateSystem system)
