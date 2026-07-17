@@ -1,6 +1,6 @@
 {
   "name": "com.rebelkaijus.contentupdates",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "displayName": "RebelKaijus Content Updates",
   "description": "Reusable content update state comparison system for RebelKaijus projects.",
   "unity": "6000.0",

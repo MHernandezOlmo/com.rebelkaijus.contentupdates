@@ -8,15 +8,11 @@ namespace RebelKaijus.ContentUpdates.Editor
     {
         private const string PackageTemplateRoot = "Packages/com.rebelkaijus.contentupdates/Editor/Templates";
         private const string LocalTemplateRoot = "LocalPackages/com.rebelkaijus.contentupdates/Editor/Templates";
-        private const string PersistentDataPathStateProviderPath = "Assets/Scripts/ContentUpdates/PersistentDataPathContentStateProvider.cs";
-        private const string RemoteJsonManifestProviderPath = "Assets/Scripts/ContentUpdates/RemoteJsonContentManifestProvider.cs";
 
         private string targetRoot = "Assets/Scripts/Systems/ContentUpdates";
+        private bool createContentUpdateData = true;
+        private bool createContentUpdateSystemExtensions = true;
         private bool createInstaller = true;
-        private bool createContentIds = true;
-        private bool createExampleSemVerComparer = true;
-        private bool createPersistentDataPathStateProvider = true;
-        private bool createRemoteJsonManifestProvider = true;
 
         [MenuItem("Tools/RebelKaijus/Content Updates/Create Content Updates Setup")]
         public static void Open()
@@ -32,11 +28,9 @@ namespace RebelKaijus.ContentUpdates.Editor
 
             GUILayout.Space(8);
 
+            createContentUpdateData = EditorGUILayout.Toggle("Create ContentUpdateData", createContentUpdateData);
+            createContentUpdateSystemExtensions = EditorGUILayout.Toggle("Create ContentUpdateSystemExtensions", createContentUpdateSystemExtensions);
             createInstaller = EditorGUILayout.Toggle("Create Installer", createInstaller);
-            createContentIds = EditorGUILayout.Toggle("Create ContentUpdateIds", createContentIds);
-            createExampleSemVerComparer = EditorGUILayout.Toggle("Create SemVer Comparer", createExampleSemVerComparer);
-            createPersistentDataPathStateProvider = EditorGUILayout.Toggle("Create PersistentDataPath State Provider", createPersistentDataPathStateProvider);
-            createRemoteJsonManifestProvider = EditorGUILayout.Toggle("Create Remote JSON Manifest Provider", createRemoteJsonManifestProvider);
 
             GUILayout.Space(12);
 
@@ -49,20 +43,14 @@ namespace RebelKaijus.ContentUpdates.Editor
             Directory.CreateDirectory(targetRoot);
             bool createdAnyFile = false;
 
+            if (createContentUpdateData)
+                createdAnyFile |= CopyTemplate("ContentUpdateData.cs.template", "ContentUpdateData.cs");
+
+            if (createContentUpdateSystemExtensions)
+                createdAnyFile |= CopyTemplate("ContentUpdateSystemExtensions.cs.template", "ContentUpdateSystemExtensions.cs");
+
             if (createInstaller)
-                createdAnyFile |= CopyInstallerTemplate();
-
-            if (createContentIds)
-                createdAnyFile |= CopyTemplate("ContentUpdateIds.cs.template", "ContentUpdateIds.cs");
-
-            if (createExampleSemVerComparer)
-                createdAnyFile |= CopyTemplate("ExampleSemVerContentVersionComparer.cs.template", "ExampleSemVerContentVersionComparer.cs");
-
-            if (createPersistentDataPathStateProvider)
-                createdAnyFile |= CopyTemplateToPath("PersistentDataPathContentStateProvider.cs.template", PersistentDataPathStateProviderPath);
-
-            if (createRemoteJsonManifestProvider)
-                createdAnyFile |= CopyTemplateToPath("RemoteJsonContentManifestProvider.cs.template", RemoteJsonManifestProviderPath);
+                createdAnyFile |= CopyTemplate("ContentUpdateSystemInstaller.cs.template", "ContentUpdateSystemInstaller.cs");
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -86,71 +74,6 @@ namespace RebelKaijus.ContentUpdates.Editor
 
             File.WriteAllText(outputPath, templateContent);
             return true;
-        }
-
-        private bool CopyInstallerTemplate()
-        {
-            string outputPath = $"{targetRoot}/ContentUpdateSystemInstaller.cs";
-
-            if (File.Exists(outputPath))
-            {
-                Debug.LogWarning($"{outputPath} already exists. Skipping.");
-                return false;
-            }
-
-            if (!TryReadTemplate("ContentUpdateSystemInstaller.cs.template", out string templateContent))
-                return false;
-
-            templateContent = templateContent.Replace(
-                "{{STATE_PROVIDER_OVERRIDE}}",
-                createPersistentDataPathStateProvider ? GetPersistentDataPathStateProviderOverride() : string.Empty);
-
-            templateContent = templateContent.Replace(
-                "{{MANIFEST_PROVIDER_OVERRIDE}}",
-                createRemoteJsonManifestProvider ? GetRemoteJsonManifestProviderOverride() : string.Empty);
-
-            File.WriteAllText(outputPath, templateContent);
-            return true;
-        }
-
-        private bool CopyTemplateToPath(string templateName, string outputPath)
-        {
-            string directory = Path.GetDirectoryName(outputPath);
-
-            if (!string.IsNullOrWhiteSpace(directory))
-                Directory.CreateDirectory(directory);
-
-            if (File.Exists(outputPath))
-            {
-                Debug.LogWarning($"{outputPath} already exists. Skipping.");
-                return false;
-            }
-
-            if (!TryReadTemplate(templateName, out string templateContent))
-                return false;
-
-            File.WriteAllText(outputPath, templateContent);
-            return true;
-        }
-
-        private static string GetPersistentDataPathStateProviderOverride()
-        {
-            return @"    protected override IContentStateProvider CreateStateProvider()
-    {
-        return new PersistentDataPathContentStateProvider();
-    }
-
-";
-        }
-
-        private static string GetRemoteJsonManifestProviderOverride()
-        {
-            return @"    protected override IContentManifestProvider CreateManifestProvider()
-    {
-        return new RemoteJsonContentManifestProvider(""https://your-domain.com/content-updates/manifest.json"");
-    }
-
-";
         }
 
         private static bool TryReadTemplate(string templateName, out string templateContent)

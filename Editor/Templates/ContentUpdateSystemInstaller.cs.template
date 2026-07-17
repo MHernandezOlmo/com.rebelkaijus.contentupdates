@@ -1,19 +1,10 @@
-using RebelKaijus.ContentUpdates;
 using RebelKaijus.ContentUpdates.Installers;
 
-public class ContentUpdateSystemInstaller : ContentUpdateSystemInstallerBase
+public class ContentUpdateSystemInstaller : ContentUpdateSystemInstallerBase<ContentUpdateData>
 {
-    protected override IContentVersionComparer CreateVersionComparer()
+    public override void Install(IReferencesRepository references)
     {
-        // Default comparer treats any different version as an update.
-        // Replace with ExampleSemVerContentVersionComparer if your project uses semantic versions.
-        return base.CreateVersionComparer();
-    }
-
-{{STATE_PROVIDER_OVERRIDE}}
-{{MANIFEST_PROVIDER_OVERRIDE}}
-    protected override void ConfigureContentUpdates(IContentUpdateSystem system)
-    {
-        // Project-specific setup can go here.
+        // var system = references.GetReference<IContentUpdateSystem<ContentUpdateData>>();
+        // Register anything project-specific here.
     }
 }

@@ -1,0 +1,12 @@
+using RebelKaijus.ContentUpdates;
+
+// Domain verbs on the closed generic — cast-free, no casts.
+// Reads go through Data; writes go through Mutate (which fires Changed).
+public static class ContentUpdateSystemExtensions
+{
+    // Example verbs — edit these to match your ContentUpdateData fields:
+    // public static bool IsInstalled(this IContentUpdateSystem<ContentUpdateData> s, string contentId)
+    //     => s.Data.InstalledIds.Contains(contentId);
+    // public static void MarkInstalled(this IContentUpdateSystem<ContentUpdateData> s, string contentId)
+    //     => s.Mutate(d => d.InstalledIds.Add(contentId));
+}

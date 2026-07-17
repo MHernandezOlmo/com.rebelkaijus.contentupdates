@@ -3,63 +3,28 @@ using RebelKaijus.Core.Install.Ports;
 
 namespace RebelKaijus.ContentUpdates.Installers
 {
-    public abstract class ContentUpdateSystemInstallerBase : ISystemInstaller
+    public abstract class ContentUpdateSystemInstallerBase<TData> : ISystemInstaller where TData : class, new()
     {
-        private IContentUpdateSystem _system;
+        private IContentUpdateSystem<TData> _system;
 
-        public void DefineReferences(IReferencesRepository referencesLocator)
+        public void DefineReferences(IReferencesRepository references)
         {
-            _system = new ContentUpdateSystem(
-                CreateVersionComparer(),
-                CreateStateProvider(),
-                CreateManifestProvider());
-
-            ConfigureContentUpdates(_system);
-            referencesLocator.AddReference<IContentUpdateSystem>(_system);
+            _system = CreateSystem();
+            references.AddReference<IContentUpdateSystem<TData>>(_system);
         }
 
-        public virtual void Install(IReferencesRepository referencesLocator)
-        {
-        }
+        public virtual void Install(IReferencesRepository references) { }
 
-        public void Initialize()
-        {
-            _system.Initialize();
-        }
+        public void Initialize() => _system.Initialize();
+        public void Tick(float deltaTime) => _system.Tick(deltaTime);
+        public void Dispose() => _system.Dispose();
 
-        public void Tick(float deltaTime)
+        public void Uninstall(IReferencesRepository references)
         {
-            _system.Tick(deltaTime);
-        }
-
-        public void Dispose()
-        {
-            _system.Dispose();
-        }
-
-        public void Uninstall(IReferencesRepository referencesLocator)
-        {
-            referencesLocator.RemoveReference<IContentUpdateSystem>();
+            references.RemoveReference<IContentUpdateSystem<TData>>();
             _system = null;
         }
 
-        protected virtual IContentVersionComparer CreateVersionComparer()
-        {
-            return new DefaultContentVersionComparer();
-        }
-
-        protected virtual IContentStateProvider CreateStateProvider()
-        {
-            return new InMemoryContentStateProvider();
-        }
-
-        protected virtual IContentManifestProvider CreateManifestProvider()
-        {
-            return new InMemoryContentManifestProvider();
-        }
-
-        protected virtual void ConfigureContentUpdates(IContentUpdateSystem system)
-        {
-        }
+        protected virtual IContentUpdateSystem<TData> CreateSystem() => new ContentUpdateSystem<TData>();
     }
 }
