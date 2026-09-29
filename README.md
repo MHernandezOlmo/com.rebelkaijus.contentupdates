@@ -10,7 +10,7 @@ This package is developed locally under `LocalPackages` because this Unity proje
 
 - Package name: `com.rebelkaijus.contentupdates`
 - Display name: `RebelKaijus Content Updates`
-- Current version: `0.3.0`
+- Current version: `0.4.0`
 - Unity version: `6000.0`
 
 ## Conceptual Model
